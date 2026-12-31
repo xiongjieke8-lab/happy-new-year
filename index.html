@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050716" />
+  <meta property="og:title" content="小飞霞，新年快乐 🎆" />
+  <meta property="og:description" content="点开看为你绽放的漫天烟花 ✨" />
+  <title>小飞霞，新年快乐 🎆</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040614;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Songti SC", "STSong", "Microsoft YaHei", "Noto Serif SC", serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Deep starry night sky backdrop */
+    .sky-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 100%, rgba(44, 24, 68, 0.55) 0%, rgba(16, 15, 42, 0.25) 45%, transparent 75%),
+        radial-gradient(ellipse 65% 50% at 50% 42%, rgba(25, 22, 62, 0.45) 0%, transparent 70%),
+        linear-gradient(180deg, #030511 0%, #070b22 48%, #100e2b 82%, #191230 100%);
+      z-index: 0;
+    }
+
+    canvas#fireworks {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle distant silhouette horizon */
+    .horizon {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 90px;
+      pointer-events: none;
+      z-index: 2;
+      background: linear-gradient(180deg, transparent 0%, rgba(6, 7, 20, 0.65) 65%, rgba(4, 5, 14, 0.96) 100%);
+    }
+
+    /* Center greeting overlay */
+    .greeting-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .greeting-box {
+      position: relative;
+      text-align: center;
+      padding: 22px 34px;
+      opacity: 0;
+      transform: scale(0.72) translateY(16px);
+      filter: blur(12px);
+      transition:
+        opacity 1.15s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 1.25s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform, filter;
+    }
+
+    .greeting-box.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0);
+      animation: gentleFloat 4.6s ease-in-out 1.25s infinite;
+    }
+
+    /* Warm radial halo behind text for legibility against bursts */
+    .greeting-halo {
+      position: absolute;
+      inset: -34px -48px;
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(255, 198, 108, 0.22) 0%,
+        rgba(255, 110, 148, 0.12) 38%,
+        rgba(10, 10, 30, 0.42) 66%,
+        transparent 100%
+      );
+      filter: blur(14px);
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 1.4s ease;
+    }
+
+    .greeting-box.visible .greeting-halo {
+      opacity: 1;
+      animation: haloPulse 3.6s ease-in-out infinite;
+    }
+
+    .year-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: clamp(0.78rem, 2.2vw, 0.98rem);
+      letter-spacing: 0.38em;
+      text-indent: 0.38em;
+      color: rgba(255, 224, 158, 0.88);
+      text-shadow: 0 0 12px rgba(255, 196, 102, 0.65);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease 0.35s, transform 0.9s ease 0.35s;
+    }
+
+    .greeting-box.visible .year-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .year-badge::before,
+    .year-badge::after {
+      content: "";
+      display: inline-block;
+      width: clamp(22px, 5vw, 42px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 215, 140, 0.85), transparent);
+    }
+
+    .greeting-title {
+      font-size: clamp(2.1rem, 6.8vw, 4.4rem);
+      font-weight: 700;
+      line-height: 1.32;
+      letter-spacing: 0.08em;
+      color: #fff3d1;
+      background: linear-gradient(
+        120deg,
+        #fff7df 0%,
+        #ffd882 22%,
+        #ff9ec4 46%,
+        #ffe49b 68%,
+        #fff8e7 100%
+      );
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter:
+        drop-shadow(0 0 12px rgba(255, 204, 112, 0.72))
+        drop-shadow(0 0 32px rgba(255, 120, 156, 0.42))
+        drop-shadow(0 3px 10px rgba(0, 0, 0, 0.72));
+      animation: shimmerText 4.5s linear infinite;
+    }
+
+    .greeting-title .segment {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .greeting-sub {
+      margin-top: 14px;
+      font-size: clamp(0.86rem, 2.5vw, 1.1rem);
+      letter-spacing: 0.28em;
+      text-indent: 0.28em;
+      color: rgba(255, 232, 204, 0.82);
+      text-shadow: 0 0 14px rgba(255, 174, 114, 0.5), 0 2px 6px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s ease 0.6s, transform 1s ease 0.6s;
+    }
+
+    .greeting-box.visible .greeting-sub {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Discreet bottom controls */
+    .controls {
+      position: fixed;
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      gap: 10px;
+      z-index: 4;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .controls.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 224, 165, 0.28);
+      background: rgba(14, 16, 38, 0.52);
+      color: rgba(255, 238, 205, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(28, 30, 68, 0.72);
+      border-color: rgba(255, 224, 165, 0.55);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tap-hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: rgba(255, 232, 198, 0.52);
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 1s ease;
+      white-space: nowrap;
+    }
+
+    .tap-hint.show {
+      opacity: 1;
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.02) translateY(-6px); }
+    }
+
+    @keyframes haloPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      .greeting-box {
+        padding: 16px 20px;
+      }
+      .tap-hint {
+        bottom: max(62px, calc(env(safe-area-inset-bottom) + 46px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky-bg"></div>
+  <canvas id="fireworks"></canvas>
+  <div class="horizon"></div>
+
+  <main class="greeting-stage" aria-live="polite">
+    <div id="greetingBox" class="greeting-box">
+      <div class="greeting-halo"></div>
+      <div class="year-badge">✦ 2027 ✦</div>
+      <h1 id="greetingTitle" class="greeting-title">
+        <span class="segment">小飞霞，</span><span class="segment">新年快乐</span>
+      </h1>
+      <p class="greeting-sub">愿烟花璀璨 · 岁岁平安欢愉</p>
+    </div>
+  </main>
+
+  <div id="tapHint" class="tap-hint">轻触夜空，绽放更多烟花</div>
+
+  <div id="controls" class="controls">
+    <button id="soundBtn" class="ctrl-btn" type="button" aria-label="开关烟花音效">🔇 音效</button>
+    <button id="replayBtn" class="ctrl-btn" type="button" aria-label="重新播放">↻ 重播</button>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('fireworks');
+      const ctx = canvas.getContext('2d');
+      const greetingBox = document.getElementById('greetingBox');
+      const greetingTitle = document.getElementById('greetingTitle');
+      const controlsEl = document.getElementById('controls');
+      const tapHintEl = document.getElementById('tapHint');
+      const soundBtn = document.getElementById('soundBtn');
+      const replayBtn = document.getElementById('replayBtn');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Text bounding box cache (updated after layout & resize)
+      let textZone = {
+        cx: W * 0.5,
+        cy: H * 0.48,
+        rx: Math.min(W * 0.36, 260),
+        ry: Math.min(H * 0.2, 130)
+      };
+
+      function updateTextZone() {
+        const tw = greetingTitle.offsetWidth || Math.min(W * 0.72, 520);
+        const th = greetingTitle.offsetHeight || 90;
+        textZone.cx = W * 0.5;
+        textZone.cy = H * 0.5;
+        const padX = Math.max(48, Math.min(W * 0.14, 128));
+        const padY = Math.max(72, Math.min(H * 0.17, 142));
+        textZone.rx = Math.min(tw * 0.56 + padX, W * 0.44);
+        textZone.ry = Math.min(th * 0.85 + padY, H * 0.39);
+      }
+
+      // Starfield
+      const stars = [];
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(160, Math.floor((W * H) / 7200));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H * 0.85,
+            r: Math.random() * 1.45 + 0.35,
+            baseAlpha: Math.random() * 0.55 + 0.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.025 + 0.008
+          });
+        }
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        initStars();
+        updateTextZone();
+      }
+
+      // Rich festive palettes (HSL hue sets)
+      const PALETTES = [
+        [38, 46, 22],       // Champagne Gold & Amber
+        [342, 355, 42],     // Rose Crimson & Gold
+        [318, 338, 282],    // Peach Blossom & Lavender
+        [188, 206, 46],     // Celestial Cyan & Gold
+        [16, 36, 348],      // Festive Coral & Ruby
+        [45, 52, 332],      // Imperial Gold & Pink
+        [272, 305, 44]      // Violet Stardust & Gold
+      ];
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      // Optional subtle Web Audio synthesizer (unlocked on tap/button)
+      let audioCtx = null;
+      let soundEnabled = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playBoom(intensity = 1) {
+        if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+
+        // Low thump
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115 * rand(0.85, 1.15), now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+        oscGain.gain.setValueAtTime(0.18 * intensity, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+
+        // Soft crackle noise burst
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.45);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const decay = Math.pow(1 - i / bufferSize, 2.3);
+          data[i] = (Math.random() * 2 - 1) * decay;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(rand(700, 1450), now);
+        filter.Q.setValueAtTime(0.9, now);
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.14 * intensity, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start(now);
+      }
+
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊 音效' : '🔇 音效';
+        if (soundEnabled) playBoom(0.8);
+      });
+
+      // Entities
+      const rockets = [];
+      const particles = [];
+      const ambientSparks = [];
+      let skyFlash = { alpha: 0, hue: 40 };
+
+      class Rocket {
+        constructor(startX, targetX, targetY, options = {}) {
+          this.x = startX;
+          this.y = H + 10;
+          this.sx = startX;
+          this.sy = H + 10;
+          this.tx = targetX;
+          this.ty = targetY;
+          this.duration = options.duration || rand(0.62, 0.92);
+          this.elapsed = 0;
+          this.palette = options.palette || pick(PALETTES);
+          this.style = options.style || pick(['chrysanthemum', 'willow', 'ring', 'strobe', 'peony']);
+          this.scale = options.scale || rand(0.88, 1.18);
+          this.trail = [];
+          this.done = false;
+          this.hue = this.palette[0];
+        }
+
+        update(dt) {
+          this.elapsed += dt;
+          const t = clamp(this.elapsed / this.duration, 0, 1);
+          // Smooth ease-out ascent
+          const ease = 1 - Math.pow(1 - t, 2.3);
+          const prevX = this.x;
+          const prevY = this.y;
+          this.x = this.sx + (this.tx - this.sx) * t + Math.sin(t * Math.PI) * rand(-0.6, 0.6);
+          this.y = this.sy + (this.ty - this.sy) * ease;
+
+          this.trail.push({ x: prevX, y: prevY });
+          if (this.trail.length > 10) this.trail.shift();
+
+          // Tiny spark shedding during ascent
+          if (Math.random() < 0.55) {
+            particles.push(new Particle(this.x, this.y, {
+              vx: rand(-22, 22),
+              vy: rand(10, 48),
+              hue: 42 + rand(-10, 10),
+              sat: 95,
+              light: 80,
+              size: rand(1.0, 2.0),
+              life: rand(0.22, 0.42),
+              gravity: 90,
+              drag: 0.94,
+              twinkle: false
+            }));
+          }
+
+          if (t >= 1) {
+            this.done = true;
+            explode(this.tx, this.ty, {
+              palette: this.palette,
+              style: this.style,
+              scale: this.scale
+            });
+          }
+        }
+
+        draw(ctx) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < this.trail.length; i++) {
+            const p = this.trail[i];
+            const ratio = (i + 1) / this.trail.length;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.2 + ratio * 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${this.hue}, 100%, ${65 + ratio * 25}%, ${ratio * 0.72})`;
+            ctx.fill();
+          }
+          // Bright rocket head
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff9e6';
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      class Particle {
+        constructor(x, y, cfg) {
+          this.x = x;
+          this.y = y;
+          this.px = x;
+          this.py = y;
+          this.vx = cfg.vx;
+          this.vy = cfg.vy;
+          this.hue = cfg.hue;
+          this.sat = cfg.sat ?? 95;
+          this.light = cfg.light ?? 65;
+          this.size = cfg.size ?? 2.2;
+          this.life = cfg.life ?? 1.4;
+          this.maxLife = this.life;
+          this.gravity = cfg.gravity ?? 78;
+          this.drag = cfg.drag ?? 0.965;
+          this.twinkle = cfg.twinkle ?? false;
+          this.twinklePhase = Math.random() * Math.PI * 2;
+          this.trailLen = cfg.trailLen ?? 1;
+        }
+
+        update(dt) {
+          this.px = this.x;
+          this.py = this.y;
+          const frameFactor = dt * 60;
+          const d = Math.pow(this.drag, frameFactor);
+          this.vx *= d;
+          this.vy *= d;
+          this.vy += this.gravity * dt;
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          this.life -= dt;
+        }
+
+        draw(ctx) {
+          const progress = clamp(this.life / this.maxLife, 0, 1);
+          if (progress <= 0) return;
+
+          let alpha = Math.pow(progress, 0.85);
+          if (this.twinkle) {
+            const flick = 0.45 + 0.55 * Math.sin(this.twinklePhase + this.life * 26);
+            alpha *= flick;
+          }
+
+          const lightness = this.light + (1 - progress) * -12;
+          const lineW = Math.max(0.7, this.size * (0.45 + 0.65 * progress));
+
+          // Glowing streak
+          ctx.beginPath();
+          ctx.moveTo(this.px, this.py);
+          ctx.lineTo(this.x, this.y);
+          ctx.strokeStyle = `hsla(${this.hue}, ${this.sat}%, ${lightness}%, ${alpha})`;
+          ctx.lineWidth = lineW;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Bright core dot
+          if (progress > 0.25) {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, lineW * 0.68, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${this.hue}, 100%, 88%, ${alpha * 0.9})`;
+            ctx.fill();
+          }
+        }
+      }
+
+      // Soft floating gold sparkles orbiting around the greeting text
+      class AmbientSpark {
+        constructor() {
+          this.reset(true);
+        }
+
+        reset(initial = false) {
+          const angle = Math.random() * Math.PI * 2;
+          const rScale = rand(0.75, 1.25);
+          this.x = textZone.cx + Math.cos(angle) * textZone.rx * rScale;
+          this.y = textZone.cy + Math.sin(angle) * textZone.ry * rScale;
+          this.vx = rand(-10, 10);
+          this.vy = rand(-18, -5);
+          this.size = rand(1.0, 2.3);
+          this.maxLife = rand(1.4, 3.0);
+          this.life = initial ? rand(0.2, this.maxLife) : this.maxLife;
+          this.hue = pick([40, 46, 342, 30]);
+        }
+
+        update(dt) {
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          this.life -= dt;
+          if (this.life <= 0) this.reset(false);
+        }
+
+        draw(ctx) {
+          const p = clamp(this.life / this.maxLife, 0, 1);
+          const alpha = Math.sin(p * Math.PI) * 0.78;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${this.hue}, 100%, 84%, ${alpha})`;
+          ctx.fill();
+        }
+      }
+
+      function explode(x, y, options = {}) {
+        const palette = options.palette || pick(PALETTES);
+        const style = options.style || pick(['chrysanthemum', 'willow', 'ring', 'strobe', 'peony']);
+        const scale = (options.scale || 1) * (W < 520 ? 0.78 : 1.0);
+        const baseSpeed = 165 * scale;
+
+        // Soft sky illumination flash
+        skyFlash.alpha = Math.min(0.16, skyFlash.alpha + 0.08 * scale);
+        skyFlash.hue = palette[0];
+
+        playBoom(clamp(scale, 0.6, 1.2));
+
+        // Central bright flash sparks
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = rand(15, 65) * scale;
+          particles.push(new Particle(x, y, {
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            hue: palette[0],
+            sat: 100,
+            light: 92,
+            size: rand(1.6, 3.0),
+            life: rand(0.24, 0.45),
+            gravity: 20,
+            drag: 0.91
+          }));
+        }
+
+        if (style === 'heart') {
+          const count = 72;
+          for (let i = 0; i < count; i++) {
+            const t = (i / count) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            const speedMult = (baseSpeed / 16) * rand(0.94, 1.06);
+            particles.push(new Particle(x, y, {
+              vx: hx * speedMult,
+              vy: hy * speedMult,
+              hue: i % 3 === 0 ? 44 : 344,
+              sat: 98,
+              light: 68,
+              size: rand(2.0, 3.0),
+              life: rand(1.35, 1.9),
+              gravity: 48,
+              drag: 0.962,
+              twinkle: true
+            }));
+          }
+          return;
+        }
+
+        if (style === 'ring') {
+          // Outer vibrant ring + inner gold core
+          const outerCount = 56;
+          for (let i = 0; i < outerCount; i++) {
+            const a = (i / outerCount) * Math.PI * 2 + rand(-0.03, 0.03);
+            const sp = baseSpeed * rand(0.95, 1.08);
+            particles.push(new Particle(x, y, {
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              hue: palette[0] + rand(-8, 8),
+              sat: 98,
+              light: 66,
+              size: rand(2.0, 2.8),
+              life: rand(1.2, 1.75),
+              gravity: 66,
+              drag: 0.964,
+              twinkle: Math.random() < 0.35
+            }));
+          }
+          const innerCount = 32;
+          for (let i = 0; i < innerCount; i++) {
+            const a = (i / innerCount) * Math.PI * 2;
+            const sp = baseSpeed * rand(0.42, 0.58);
+            particles.push(new Particle(x, y, {
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              hue: palette[1] ?? 44,
+              sat: 100,
+              light: 76,
+              size: rand(1.8, 2.4),
+              life: rand(1.0, 1.45),
+              gravity: 56,
+              drag: 0.958,
+              twinkle: true
+            }));
+          }
+          return;
+        }
+
+        if (style === 'willow') {
+          // Long drooping golden willow trails
+          const count = 82;
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = baseSpeed * rand(0.28, 1.12);
+            particles.push(new Particle(x, y, {
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp - 18,
+              hue: 40 + rand(-7, 9),
+              sat: 95,
+              light: rand(68, 82),
+              size: rand(1.8, 2.8),
+              life: rand(1.85, 2.65),
+              gravity: 96,
+              drag: 0.972,
+              twinkle: true
+            }));
+          }
+          return;
+        }
+
+        if (style === 'strobe') {
+          const count = 78;
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = baseSpeed * Math.pow(Math.random(), 0.45) * 1.05;
+            particles.push(new Particle(x, y, {
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              hue: pick(palette) + rand(-10, 10),
+              sat: 98,
+              light: 72,
+              size: rand(1.8, 3.0),
+              life: rand(1.3, 2.0),
+              gravity: 64,
+              drag: 0.96,
+              twinkle: true
+            }));
+          }
+          return;
+        }
+
+        // Chrysanthemum / Peony full sphere
+        const count = style === 'chrysanthemum' ? 88 : 68;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = baseSpeed * (style === 'chrysanthemum' ? rand(0.45, 1.08) : rand(0.25, 1.02));
+          particles.push(new Particle(x, y, {
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            hue: pick(palette) + rand(-8, 8),
+            sat: 96,
+            light: rand(62, 76),
+            size: rand(1.9, 2.9),
+            life: rand(1.25, 1.95),
+            gravity: 74,
+            drag: 0.964,
+            twinkle: Math.random() < 0.28
+          }));
+        }
+      }
+
+      function launchRocketTo(tx, ty, options = {}) {
+        const margin = W < 520 ? 34 : 60;
+        const safeX = clamp(tx, margin, W - margin);
+        const safeY = clamp(ty, margin + 20, H * 0.82);
+        const startX = clamp(safeX + rand(-W * 0.14, W * 0.14), 30, W - 30);
+        rockets.push(new Rocket(startX, safeX, safeY, options));
+      }
+
+      // Compute a point on the surrounding halo around "小飞霞，新年快乐"
+      function getHaloPoint(angle, radiusFactor = 1.0) {
+        const rx = textZone.rx * radiusFactor;
+        const ry = textZone.ry * radiusFactor;
+        const marginX = W < 520 ? 44 : 78;
+        const marginY = H < 680 ? 58 : 78;
+        const x = clamp(textZone.cx + Math.cos(angle) * rx, marginX, W - marginX);
+        const y = clamp(textZone.cy + Math.sin(angle) * ry, marginY, H - marginY - 24);
+        return { x, y };
+      }
+
+      // Show state & choreography timeline
+      let showStartTime = 0;
+      let textRevealed = false;
+      let scheduledEvents = [];
+      let nextOrbitAngle = -Math.PI / 2;
+      let nextSurroundTime = 0;
+      let surroundPatternStep = 0;
+
+      function scheduleEvent(delaySec, fn) {
+        scheduledEvents.push({ time: delaySec, fn, fired: false });
+      }
+
+      function startShow() {
+        rockets.length = 0;
+        particles.length = 0;
+        scheduledEvents.length = 0;
+        textRevealed = false;
+        showStartTime = performance.now();
+        nextOrbitAngle = -Math.PI / 2;
+        surroundPatternStep = 0;
+        nextSurroundTime = 4.9;
+
+        greetingBox.classList.remove('visible');
+        controlsEl.classList.remove('show');
+        tapHintEl.classList.remove('show');
+        updateTextZone();
+
+        // ===== 0.0s - 3.0s: Immediate Opening Fireworks =====
+        // Instant first bloom right as the page opens (no waiting!)
+        explode(W * 0.5, H * 0.34, { palette: PALETTES[0], style: 'chrysanthemum', scale: 1.05 });
+
+        scheduleEvent(0.22, () => {
+          explode(W * 0.24, H * 0.28, { palette: PALETTES[1], style: 'ring', scale: 0.92 });
+        });
+        scheduleEvent(0.48, () => {
+          explode(W * 0.76, H * 0.3, { palette: PALETTES[2], style: 'peony', scale: 0.95 });
+        });
+
+        // Launched rockets blooming through seconds 1 to 2.9
+        scheduleEvent(0.3, () => {
+          launchRocketTo(W * 0.36, H * 0.24, { duration: 0.72, palette: PALETTES[3], style: 'strobe', scale: 1.0 });
+        });
+        scheduleEvent(0.65, () => {
+          launchRocketTo(W * 0.66, H * 0.22, { duration: 0.72, palette: PALETTES[0], style: 'willow', scale: 1.08 });
+        });
+        scheduleEvent(1.15, () => {
+          launchRocketTo(W * 0.2, H * 0.38, { duration: 0.68, palette: PALETTES[4], style: 'chrysanthemum', scale: 0.95 });
+          launchRocketTo(W * 0.8, H * 0.38, { duration: 0.68, palette: PALETTES[5], style: 'chrysanthemum', scale: 0.95 });
+        });
+        scheduleEvent(1.75, () => {
+          launchRocketTo(W * 0.5, H * 0.26, { duration: 0.72, palette: PALETTES[1], style: 'ring', scale: 1.12 });
+        });
+
+        // Build-up twin golden rockets arcing to burst right at 3.0s!
+        scheduleEvent(2.26, () => {
+          const pLeft = getHaloPoint(Math.PI, 1.02);
+          const pRight = getHaloPoint(0, 1.02);
+          launchRocketTo(pLeft.x, pLeft.y, { duration: 0.74, palette: PALETTES[0], style: 'willow', scale: 1.0 });
+          launchRocketTo(pRight.x, pRight.y, { duration: 0.74, palette: PALETTES[0], style: 'willow', scale: 1.0 });
+        });
+
+        // ===== EXACTLY 3.0s: Reveal「小飞霞，新年快乐」+ Crown Halo Burst =====
+        scheduleEvent(3.0, () => {
+          textRevealed = true;
+          greetingBox.classList.add('visible');
+          updateTextZone();
+
+          // Soft radiant shimmer ring around text at reveal moment
+          const topPt = getHaloPoint(-Math.PI / 2, 1.05);
+          explode(topPt.x, topPt.y, { palette: PALETTES[1], style: 'heart', scale: 0.92 });
+        });
+
+        // ===== 3.35s - 4.8s: Synchronized Wreath Blooming Around the Text =====
+        const wreathAngles = [
+          -Math.PI * 0.78, // upper-left
+          -Math.PI * 0.22, // upper-right
+          Math.PI * 0.24,  // lower-right
+          Math.PI * 0.76,  // lower-left
+          -Math.PI * 0.5,  // top crown
+          Math.PI * 0.5    // bottom base
+        ];
+
+        scheduleEvent(3.32, () => {
+          updateTextZone();
+          const a1 = getHaloPoint(wreathAngles[0], 1.05);
+          const a2 = getHaloPoint(wreathAngles[1], 1.05);
+          explode(a1.x, a1.y, { palette: PALETTES[5], style: 'ring', scale: 0.92 });
+          explode(a2.x, a2.y, { palette: PALETTES[2], style: 'ring', scale: 0.92 });
+        });
+
+        scheduleEvent(3.88, () => {
+          const a3 = getHaloPoint(wreathAngles[2], 1.06);
+          const a4 = getHaloPoint(wreathAngles[3], 1.06);
+          explode(a3.x, a3.y, { palette: PALETTES[3], style: 'chrysanthemum', scale: 0.9 });
+          explode(a4.x, a4.y, { palette: PALETTES[4], style: 'chrysanthemum', scale: 0.9 });
+        });
+
+        scheduleEvent(4.42, () => {
+          const top = getHaloPoint(wreathAngles[4], 1.12);
+          const bot = getHaloPoint(wreathAngles[5], 1.08);
+          explode(top.x, top.y, { palette: PALETTES[0], style: 'willow', scale: 1.05 });
+          explode(bot.x, bot.y, { palette: PALETTES[1], style: 'strobe', scale: 0.88 });
+        });
+
+        // Show discreet controls & tap hint gently after reveal settles
+        scheduleEvent(5.2, () => {
+          controlsEl.classList.add('show');
+          tapHintEl.classList.add('show');
+        });
+        scheduleEvent(11.5, () => {
+          tapHintEl.classList.remove('show');
+        });
+      }
+
+      // Ongoing choreography: fireworks continuously orbiting & framing「小飞霞，新年快乐」
+      function runSurroundingLoop(elapsedSec) {
+        if (!textRevealed || elapsedSec < nextSurroundTime) return;
+
+        updateTextZone();
+        const mode = surroundPatternStep % 4;
+        surroundPatternStep++;
+
+        if (mode === 0 || mode === 2) {
+          // Clockwise orbiting bloom around the text halo
+          const pt = getHaloPoint(nextOrbitAngle, rand(0.96, 1.18));
+          launchRocketTo(pt.x, pt.y, {
+            duration: rand(0.62, 0.84),
+            palette: pick(PALETTES),
+            style: pick(['chrysanthemum', 'ring', 'strobe', 'willow']),
+            scale: rand(0.84, 1.06)
+          });
+          nextOrbitAngle += Math.PI / 3.2;
+          nextSurroundTime = elapsedSec + rand(0.42, 0.65);
+        } else if (mode === 1) {
+          // Symmetrical opposite pair framing the text
+          const angle = rand(-Math.PI * 0.35, Math.PI * 0.35);
+          const leftPt = getHaloPoint(Math.PI - angle, rand(0.98, 1.16));
+          const rightPt = getHaloPoint(angle, rand(0.98, 1.16));
+          const sharedPalette = pick(PALETTES);
+          const sharedStyle = pick(['ring', 'chrysanthemum', 'peony', 'willow']);
+          launchRocketTo(leftPt.x, leftPt.y, { duration: 0.72, palette: sharedPalette, style: sharedStyle, scale: 0.94 });
+          launchRocketTo(rightPt.x, rightPt.y, { duration: 0.72, palette: sharedPalette, style: sharedStyle, scale: 0.94 });
+          nextSurroundTime = elapsedSec + rand(0.82, 1.15);
+        } else {
+          // Grand crown / heart or willow celebration above & around text
+          const crownAngle = pick([-Math.PI * 0.5, -Math.PI * 0.72, -Math.PI * 0.28, Math.PI * 0.5]);
+          const pt = getHaloPoint(crownAngle, rand(1.04, 1.2));
+          launchRocketTo(pt.x, pt.y, {
+            duration: 0.76,
+            palette: pick(PALETTES),
+            style: Math.random() < 0.35 ? 'heart' : 'willow',
+            scale: rand(0.95, 1.12)
+          });
+          nextSurroundTime = elapsedSec + rand(0.65, 0.95);
+        }
+      }
+
+      // Tap / click anywhere to launch custom celebratory firework
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        const x = e.clientX;
+        const y = e.clientY;
+        launchRocketTo(x, y, {
+          duration: 0.52,
+          palette: pick(PALETTES),
+          style: pick(['chrysanthemum', 'ring', 'heart', 'willow', 'strobe']),
+          scale: rand(0.92, 1.15)
+        });
+      });
+
+      replayBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startShow();
+      });
+
+      // Initialize ambient sparks
+      for (let i = 0; i < 28; i++) {
+        ambientSparks.push(new AmbientSpark());
+      }
+
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        const elapsedSec = (now - showStartTime) / 1000;
+
+        // Fire scheduled timeline milestones
+        for (let i = 0; i < scheduledEvents.length; i++) {
+          const ev = scheduledEvents[i];
+          if (!ev.fired && elapsedSec >= ev.time) {
+            ev.fired = true;
+            ev.fn();
+          }
+        }
+
+        // Trigger continuous surrounding fireworks once text is visible
+        runSurroundingLoop(elapsedSec);
+
+        // Fade canvas alpha smoothly so starry sky gradient shines through
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle sky glow from explosions
+        ctx.globalCompositeOperation = 'lighter';
+        if (skyFlash.alpha > 0.004) {
+          const grad = ctx.createRadialGradient(
+            textZone.cx, textZone.cy, 20,
+            textZone.cx, textZone.cy, Math.max(W, H) * 0.65
+          );
+          grad.addColorStop(0, `hsla(${skyFlash.hue}, 85%, 56%, ${skyFlash.alpha * 0.6})`);
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          skyFlash.alpha *= Math.pow(0.88, dt * 60);
+        }
+
+        // Twinkling stars
+        ctx.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.phase += s.speed * dt * 60;
+          const a = s.baseAlpha * (0.55 + 0.45 * Math.sin(s.phase));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 246, 224, ${a})`;
+          ctx.fill();
+        }
+
+        // Additive glow rendering for fireworks & sparkles
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Ambient golden stardust around text once revealed
+        if (textRevealed) {
+          for (let i = 0; i < ambientSparks.length; i++) {
+            ambientSparks[i].update(dt);
+            ambientSparks[i].draw(ctx);
+          }
+        }
+
+        // Update & draw rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          rockets[i].update(dt);
+          rockets[i].draw(ctx);
+          if (rockets[i].done) rockets.splice(i, 1);
+        }
+
+        // Update & draw particles (cap to keep 60fps smooth on mobile)
+        if (particles.length > 1600) {
+          particles.splice(0, particles.length - 1600);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.update(dt);
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          } else {
+            p.draw(ctx);
+          }
+        }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      startShow();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
